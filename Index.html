@@ -1,0 +1,435 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaijaPOS | Supermarket Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#243247}
+header{background:#142d4e;color:white;padding:20px}
+header h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;color:#cbd5e1;font-size:13px}
+nav{display:flex;gap:7px;flex-wrap:wrap;padding:12px;background:white;position:sticky;top:0;z-index:5}
+button{border:0;border-radius:6px;padding:11px 14px;background:#176b55;color:white;cursor:pointer;font-weight:bold}
+nav button{background:#e8edf2;color:#243247}
+nav button.active{background:#176b55;color:white}
+main{max-width:1100px;margin:auto;padding:18px}
+.panel{background:white;padding:18px;border-radius:10px;margin-bottom:17px;box-shadow:0 2px 8px #00000009}
+.hidden{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.stat{background:#edf5f2;padding:17px;border-radius:9px}
+.stat strong{display:block;font-size:22px;margin-top:9px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+input,select{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #d5dce3;border-radius:6px}
+label{font-size:13px;font-weight:bold}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:540px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #e5e9ed;font-size:13px}
+th{background:#f3f6f8}
+.total{font-size:24px;color:#176b55;font-weight:bold}
+.danger{background:#b83232}
+.secondary{background:#586b7d}
+.productcard{background:#edf5f2;padding:14px;border-radius:8px}
+.productcard h4{margin:0 0 8px}
+footer{text-align:center;color:#84909d;padding:25px}
+#receipt{display:none}
+@media print{
+body *{visibility:hidden}
+#receipt,#receipt *{visibility:visible}
+#receipt{display:block!important;position:absolute;left:0;top:0;width:100%;padding:20px;color:black}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>NaijaPOS</h1>
+<p>Supermarket Inventory & Point of Sale System</p>
+</header>
+
+<nav>
+<button class="active" onclick="page('dashboard',this)">Dashboard</button>
+<button onclick="page('inventory',this)">Inventory</button>
+<button onclick="page('pos',this)">Point of Sale</button>
+<button onclick="page('sales',this)">Sales History</button>
+<button onclick="page('reports',this)">Reports & Backup</button>
+</nav>
+
+<main>
+
+<section id="dashboard">
+<h2>Business Dashboard</h2>
+<div class="stats">
+<div class="stat">Total Products<strong id="productCount">0</strong></div>
+<div class="stat">Stock Quantity<strong id="stockCount">0</strong></div>
+<div class="stat">Today's Sales<strong id="todaySales">₦0.00</strong></div>
+<div class="stat">Low Stock<strong id="lowStock">0</strong></div>
+</div>
+<div class="panel" style="margin-top:18px">
+<h3>Stock Alerts</h3>
+<div id="alerts">No alerts.</div>
+</div>
+</section>
+
+<section id="inventory" class="hidden">
+<div class="panel">
+<h3 id="formTitle">Add New Product</h3>
+<form id="productForm">
+<input type="hidden" id="editId">
+<div class="formgrid">
+<div><label>Product Name</label><input id="pname" required placeholder="e.g. Rice 5kg"></div>
+<div><label>Product Code</label><input id="pcode" placeholder="Barcode or code"></div>
+<div><label>Selling Price (₦)</label><input id="price" type="number" min="0" step="0.01" required></div>
+<div><label>Quantity</label><input id="qty" type="number" min="0" step="1" required></div>
+<div><label>Low Stock Warning Level</label><input id="minimum" type="number" min="0" value="5"></div>
+</div>
+<button type="submit">Save Product</button>
+<button type="button" class="secondary" onclick="resetForm()">Clear</button>
+</form>
+</div>
+<div class="panel">
+<h3>Available Products</h3>
+<input id="searchProduct" placeholder="Search products..." oninput="renderInventory()">
+<div class="tablewrap">
+<table>
+<thead><tr><th>Product</th><th>Code</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+<tbody id="inventoryRows"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="pos" class="hidden">
+<div class="panel">
+<h3>Point of Sale</h3>
+<input id="posSearch" placeholder="Search product..." oninput="renderPOS()">
+<div id="posProducts" class="formgrid"></div>
+</div>
+<div class="panel">
+<h3>Shopping Cart</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th>Remove</th></tr></thead>
+<tbody id="cartRows"></tbody>
+</table>
+</div>
+<p class="total">Total: <span id="cartTotal">₦0.00</span></p>
+<div class="formgrid">
+<div><label>Payment Method</label>
+<select id="payment"><option>Cash</option><option>Transfer</option><option>POS Terminal</option></select>
+</div>
+<div><label>Amount Received (₦)</label><input id="received" type="number" min="0" step="0.01"></div>
+</div>
+<p>Change: <strong id="change">₦0.00</strong></p>
+<button onclick="completeSale()">Complete Sale & Print Receipt</button>
+<button class="secondary" onclick="clearCart()">Clear Cart</button>
+</div>
+</section>
+
+<section id="sales" class="hidden">
+<div class="panel">
+<h3>Sales History</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Receipt</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Receipt</th></tr></thead>
+<tbody id="salesRows"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="reports" class="hidden">
+<div class="panel">
+<h3>Reports and Backup</h3>
+<button onclick="exportSales()">Export Sales CSV</button>
+<button onclick="exportStock()">Export Inventory CSV</button>
+<hr>
+<h3>Download Backup</h3>
+<button onclick="backup()">Download Backup</button>
+<h3>Restore Backup</h3>
+<input type="file" id="restoreFile" accept=".json">
+<button onclick="restore()">Restore Data</button>
+<p style="color:#b83232">Keep backups safely. Clearing browser data can erase locally stored records.</p>
+</div>
+</section>
+
+<div id="receipt"></div>
+</main>
+
+<footer>NaijaPOS Supermarket Management System</footer>
+
+<script>
+const money=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+let products=JSON.parse(localStorage.getItem("naija_products")||"[]");
+let sales=JSON.parse(localStorage.getItem("naija_sales")||"[]");
+let cart=[];
+
+function save(){
+localStorage.setItem("naija_products",JSON.stringify(products));
+localStorage.setItem("naija_sales",JSON.stringify(sales));
+renderAll();
+}
+
+function safe(v){
+return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function page(id,btn){
+document.querySelectorAll("main section").forEach(x=>x.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+btn.classList.add("active");
+renderAll();
+}
+
+function resetForm(){
+document.getElementById("productForm").reset();
+document.getElementById("editId").value="";
+document.getElementById("formTitle").textContent="Add New Product";
+}
+
+document.getElementById("productForm").addEventListener("submit",e=>{
+e.preventDefault();
+const id=document.getElementById("editId").value;
+const p={
+id:id||Date.now().toString(),
+name:document.getElementById("pname").value.trim(),
+code:document.getElementById("pcode").value.trim(),
+price:Number(document.getElementById("price").value),
+qty:Number(document.getElementById("qty").value),
+minimum:Number(document.getElementById("minimum").value)
+};
+if(id){
+products=products.map(x=>x.id===id?p:x);
+}else{
+products.push(p);
+}
+resetForm();
+save();
+alert("Product saved successfully.");
+});
+
+function editProduct(id){
+const p=products.find(x=>x.id===id);
+if(!p)return;
+document.getElementById("editId").value=p.id;
+document.getElementById("pname").value=p.name;
+document.getElementById("pcode").value=p.code;
+document.getElementById("price").value=p.price;
+document.getElementById("qty").value=p.qty;
+document.getElementById("minimum").value=p.minimum;
+document.getElementById("formTitle").textContent="Edit Product";
+}
+
+function deleteProduct(id){
+if(!confirm("Delete this product?"))return;
+products=products.filter(x=>x.id!==id);
+save();
+}
+
+function renderInventory(){
+const q=document.getElementById("searchProduct").value.toLowerCase();
+const rows=products.filter(p=>(p.name+" "+p.code).toLowerCase().includes(q));
+document.getElementById("inventoryRows").innerHTML=rows.map(p=>`
+<tr>
+<td>${safe(p.name)}</td><td>${safe(p.code)}</td>
+<td>${money(p.price)}</td><td>${p.qty}</td>
+<td><button onclick="editProduct('${p.id}')">Edit</button>
+<button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></td>
+</tr>`).join("")||'<tr><td colspan="5">No products found.</td></tr>';
+}
+
+function renderPOS(){
+const q=document.getElementById("posSearch").value.toLowerCase();
+document.getElementById("posProducts").innerHTML=products.filter(p=>(p.name+" "+p.code).toLowerCase().includes(q)&&p.qty>0).map(p=>`
+<div class="productcard">
+<h4>${safe(p.name)}</h4>
+${money(p.price)}<br>Available: ${p.qty}<br>
+<button style="margin-top:9px" onclick="addCart('${p.id}')">Add to Cart</button>
+</div>`).join("")||"No products available.";
+}
+
+function addCart(id){
+const p=products.find(x=>x.id===id);
+if(!p||p.qty<=0)return;
+const item=cart.find(x=>x.id===id);
+if(item){
+if(item.qty>=p.qty){alert("Insufficient stock.");return;}
+item.qty++;
+}else cart.push({...p,qty:1});
+renderCart();
+}
+
+function changeQty(id,value){
+const item=cart.find(x=>x.id===id);
+const p=products.find(x=>x.id===id);
+const n=Number(value);
+if(!item||!p)return;
+if(!Number.isInteger(n)||n<1||n>p.qty){
+alert("Invalid quantity.");
+renderCart();
+return;
+}
+item.qty=n;
+renderCart();
+}
+
+function removeCart(id){
+cart=cart.filter(x=>x.id!==id);
+renderCart();
+}
+
+function cartSum(){
+return cart.reduce((n,x)=>n+x.price*x.qty,0);
+}
+
+function renderCart(){
+document.getElementById("cartRows").innerHTML=cart.map(x=>`
+<tr>
+<td>${safe(x.name)}</td><td>${money(x.price)}</td>
+<td><input type="number" min="1" max="${products.find(p=>p.id===x.id)?.qty||1}" value="${x.qty}" style="width:70px" onchange="changeQty('${x.id}',this.value)"></td>
+<td>${money(x.price*x.qty)}</td>
+<td><button class="danger" onclick="removeCart('${x.id}')">Remove</button></td>
+</tr>`).join("")||'<tr><td colspan="5">Cart is empty.</td></tr>';
+document.getElementById("cartTotal").textContent=money(cartSum());
+updateChange();
+}
+
+function updateChange(){
+const received=Number(document.getElementById("received").value||0);
+document.getElementById("change").textContent=money(Math.max(0,received-cartSum()));
+}
+document.getElementById("received").addEventListener("input",updateChange);
+
+function clearCart(){
+cart=[];
+document.getElementById("received").value="";
+renderCart();
+}
+
+function completeSale(){
+if(!cart.length){alert("Cart is empty.");return;}
+const total=cartSum();
+const received=Number(document.getElementById("received").value||0);
+if(received<total){alert("Amount received is insufficient.");return;}
+for(const item of cart){
+const p=products.find(x=>x.id===item.id);
+if(!p||p.qty<item.qty){alert("Stock has changed. Check your cart.");return;}
+}
+const sale={
+id:"NP-"+Date.now(),
+date:new Date().toISOString(),
+items:cart.map(x=>({name:x.name,price:x.price,qty:x.qty,subtotal:x.price*x.qty})),
+total,received,change:received-total,
+payment:document.getElementById("payment").value
+};
+cart.forEach(x=>products.find(p=>p.id===x.id).qty-=x.qty);
+sales.unshift(sale);
+save();
+printReceipt(sale);
+clearCart();
+}
+
+function printReceipt(s){
+document.getElementById("receipt").innerHTML=`
+<div style="max-width:380px;margin:auto;font-family:monospace">
+<h2 style="text-align:center">SUPERMARKET RECEIPT</h2>
+<p style="text-align:center">Thank you for shopping with us</p>
+<hr>Receipt: ${safe(s.id)}<br>
+Date: ${new Date(s.date).toLocaleString()}<hr>
+${s.items.map(i=>`${safe(i.name)}<br>${i.qty} x ${money(i.price)} = ${money(i.subtotal)}`).join("<br><br>")}
+<hr><h3>Total: ${money(s.total)}</h3>
+Received: ${money(s.received)}<br>
+Change: ${money(s.change)}<br>
+Payment: ${safe(s.payment)}
+<hr><p style="text-align:center">Please come again!</p>
+</div>`;
+window.print();
+}
+
+function renderSales(){
+document.getElementById("salesRows").innerHTML=sales.map(s=>`
+<tr>
+<td>${safe(s.id)}</td><td>${new Date(s.date).toLocaleString()}</td>
+<td>${s.items.reduce((n,i)=>n+i.qty,0)}</td>
+<td>${money(s.total)}</td><td>${safe(s.payment)}</td>
+<td><button onclick="reprint('${s.id}')">Print</button></td>
+</tr>`).join("")||'<tr><td colspan="6">No sales recorded.</td></tr>';
+}
+
+function reprint(id){
+const s=sales.find(x=>x.id===id);
+if(s)printReceipt(s);
+}
+
+function renderDashboard(){
+const today=new Date().toDateString();
+const todays=sales.filter(s=>new Date(s.date).toDateString()===today);
+document.getElementById("productCount").textContent=products.length;
+document.getElementById("stockCount").textContent=products.reduce((n,p)=>n+p.qty,0);
+document.getElementById("todaySales").textContent=money(todays.reduce((n,s)=>n+s.total,0));
+const low=products.filter(p=>p.qty<=p.minimum);
+document.getElementById("lowStock").textContent=low.length;
+document.getElementById("alerts").innerHTML=low.map(p=>`<p>${safe(p.name)}: Only ${p.qty} left.</p>`).join("")||"No low-stock products.";
+}
+
+function renderAll(){
+renderDashboard();
+renderInventory();
+renderPOS();
+renderCart();
+renderSales();
+}
+
+function csv(rows){
+return rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+}
+
+function downloadFile(name,content,type){
+const blob=new Blob([content],{type});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download=name;a.click();
+URL.revokeObjectURL(url);
+}
+
+function exportSales(){
+const rows=[["Receipt","Date","Product","Quantity","Unit Price","Subtotal","Total","Payment"]];
+sales.forEach(s=>s.items.forEach(i=>rows.push([s.id,s.date,i.name,i.qty,i.price,i.subtotal,s.total,s.payment])));
+downloadFile("NaijaPOS-Sales.csv","\uFEFF"+csv(rows),"text/csv;charset=utf-8");
+}
+
+function exportStock(){
+const rows=[["Product","Code","Price","Quantity","Minimum Stock"]];
+products.forEach(p=>rows.push([p.name,p.code,p.price,p.qty,p.minimum]));
+downloadFile("NaijaPOS-Inventory.csv","\uFEFF"+csv(rows),"text/csv;charset=utf-8");
+}
+
+function backup(){
+downloadFile("NaijaPOS-Backup.json",JSON.stringify({products,sales},null,2),"application/json");
+}
+
+function restore(){
+const file=document.getElementById("restoreFile").files[0];
+if(!file){alert("Choose a backup file first.");return;}
+const reader=new FileReader();
+reader.onload=()=>{
+try{
+const data=JSON.parse(reader.result);
+if(!Array.isArray(data.products)||!Array.isArray(data.sales))throw Error();
+if(!confirm("This will replace existing records. Continue?"))return;
+products=data.products;
+sales=data.sales;
+save();
+alert("Backup restored successfully.");
+}catch(e){alert("Invalid backup file.");}
+};
+reader.readAsText(file);
+}
+
+renderAll();
+</script>
+</body>
+</html>
