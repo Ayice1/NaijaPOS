@@ -1,0 +1,12 @@
+
+{
+  "name": "NaijaPOS - Business Management",
+  "short_name": "NaijaPOS",
+  "description": "Sales, inventory and business management for Nigerian businesses.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#123b5d"
+}
