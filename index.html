@@ -159,6 +159,31 @@ body *{visibility:hidden}
 </section>
 
 <div id="receipt"></div>
+  <section id="staff" class="hidden">
+  <div class="panel">
+    <h2>Staff Management</h2>
+    <p>Add staff members and assign their responsibilities.</p>
+
+    <form id="staffForm">
+      <label>Staff Full Name</label>
+      <input type="text" id="staffFullName" required>
+
+      <label>Staff Email</label>
+      <input type="email" id="staffEmail" required>
+
+      <label>Staff Role</label>
+      <select id="staffRole" required>
+        <option value="cashier">Cashier</option>
+        <option value="manager">Manager</option>
+        <option value="stock_clerk">Stock Clerk</option>
+      </select>
+
+      <button type="submit">Invite Staff</button>
+    </form>
+
+    <p id="staffMessage"></p>
+  </div>
+  </section>
 </main>
 
 <footer>NaijaPOS Supermarket Management System</footer>
@@ -186,7 +211,35 @@ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"))
 btn.classList.add("active");
 renderAll();
 }
+document.getElementById("staffForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
 
+  const message = document.getElementById("staffMessage");
+  const button = this.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+  button.textContent = "Sending invitation...";
+  message.textContent = "";
+
+  try {
+    const result = await createStaff(
+      document.getElementById("staffEmail").value.trim(),
+      document.getElementById("staffFullName").value.trim(),
+      document.getElementById("staffRole").value
+    );
+
+    message.style.color = "green";
+    message.textContent = result.message || "Staff invitation sent!";
+    this.reset();
+
+  } catch (error) {
+    message.style.color = "red";
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Invite Staff";
+  }
+});
 function resetForm(){
 document.getElementById("productForm").reset();
 document.getElementById("editId").value="";
