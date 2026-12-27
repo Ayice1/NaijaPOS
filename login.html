@@ -1,1 +1,73 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaijaPOS | Login</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f0eb;font-family:Arial,sans-serif;color:#493323;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
+.login{background:white;padding:28px;border-radius:12px;width:100%;max-width:410px;box-shadow:0 4px 20px #00000012}
+h1{color:#5b3825;margin:0}
+p{color:#786b61;font-size:14px}
+label{font-weight:bold;font-size:13px}
+input{width:100%;padding:13px;margin:7px 0 17px;border:1px solid #d8c9bc;border-radius:6px}
+button{width:100%;padding:13px;background:#795034;color:white;border:0;border-radius:6px;font-weight:bold;cursor:pointer}
+button:hover{background:#238044}
+#message{margin-top:15px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="login">
+<h1>NaijaPOS</h1>
+<p>Business Management and Point of Sale</p>
+<h3>Sign in</h3>
+
+<form id="loginForm">
+<label>Email Address</label>
+<input type="email" id="email" required placeholder="Enter your email">
+
+<label>Password</label>
+<input type="password" id="password" required placeholder="Enter your password">
+
+<button type="submit" id="loginButton">Login</button>
+</form>
+
+<div id="message"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="auth.js"></script>
+
+<script>
+document.getElementById("loginForm").addEventListener("submit",async function(e){
+e.preventDefault();
+
+const button=document.getElementById("loginButton");
+const message=document.getElementById("message");
+
+button.disabled=true;
+button.textContent="Signing in...";
+message.textContent="";
+
+try{
+await loginUser(
+document.getElementById("email").value.trim(),
+document.getElementById("password").value
+);
+
+window.location.href="index.html";
+}catch(error){
+message.textContent=error.message;
+message.style.color="#b83232";
+}finally{
+button.disabled=false;
+button.textContent="Login";
+}
+});
+</script>
+</body>
+</html>
+
