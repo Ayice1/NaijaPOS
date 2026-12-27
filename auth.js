@@ -86,3 +86,27 @@ async function requireLogin() {
 
   return user;
 }
+async function createStaff(email, fullName, role) {
+  const context = await getBusinessContext();
+
+  if (!context) {
+    throw new Error("Business account not found.");
+  }
+
+  const { data, error } = await supabaseClient.functions.invoke(
+    "create-staff",
+    {
+      body: {
+        business_id: context.business.id,
+        email: email,
+        full_name: fullName,
+        role: role
+      }
+    }
+  );
+
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+
+  return data;
+}
