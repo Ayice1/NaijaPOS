@@ -437,5 +437,31 @@ renderAll();
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
   <script src="auth.js"></script>
+  
+<script>
+(async function(){
+  const staffDisplay = document.getElementById("staffName");
+
+  try {
+    const context = await getBusinessContext();
+
+    if (!context) {
+      staffDisplay.textContent =
+        "Your account has not been assigned to a business.";
+      document.querySelector("main").style.display = "none";
+      return;
+    }
+
+    staffDisplay.textContent =
+      context.business.name + " | " +
+      context.fullName + " | " +
+      context.role.toUpperCase();
+
+  } catch(error) {
+    staffDisplay.textContent = "Account access error: " + error.message;
+    document.querySelector("main").style.display = "none";
+  }
+})();
+</script>
 </body>
 </html>
