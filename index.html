@@ -496,6 +496,14 @@ renderAll();
   const staffDisplay = document.getElementById("staffName");
 
   try {
+    try {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      window.location.replace("login.html");
+      return;
+    }
+
     const context = await getBusinessContext();
 
     if (!context) {
